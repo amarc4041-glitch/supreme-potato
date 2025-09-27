@@ -1,0 +1,192 @@
+<!doctype html>
+
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Welcome Bonus UI (Demo)</title>
+  <style>
+    /* Basic reset */
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%}
+    body{
+      font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background:#020814; color:#e6eef8; -webkit-font-smoothing:antialiased;
+      display:flex;align-items:center;justify-content:center;padding:20px;
+      background-image: radial-gradient(ellipse at center, rgba(3,10,23,0.6), rgba(1,4,9,0.9));
+      overflow:auto;
+    }/* matrix-like animated background */
+.matrix{
+  position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0.16;
+  background-image: linear-gradient(180deg, rgba(0,0,0,0), rgba(0,0,0,0.6));
+}
+.matrix::before{
+  content:"";position:absolute;inset:0;background-image:
+  repeating-linear-gradient(180deg, rgba(0,255,200,0.06) 0 1px, transparent 1px 12px);
+  mix-blend-mode:screen;filter:blur(2px);
+}
+
+/* modal card */
+.card{
+  position:relative;z-index:1;width:100%;max-width:420px;padding:28px;border-radius:14px;
+  background:linear-gradient(180deg, rgba(14,22,36,0.9), rgba(6,10,18,0.85));
+  border:1px solid rgba(70,200,220,0.08);box-shadow:0 10px 30px rgba(2,8,20,0.7);
+}
+
+.title{font-size:36px;font-weight:700;text-align:center;color:#dffcff;text-shadow:0 6px 18px rgba(0,220,200,0.12)}
+.subtitle{font-size:14px;color:rgba(230,238,248,0.72);text-align:center;margin-top:8px}
+
+.amount{
+  margin:22px auto 8px;display:flex;align-items:center;justify-content:center;
+  font-size:54px;font-weight:800;color:#00ffd0;text-shadow:0 8px 32px rgba(0,255,200,0.18);
+}
+
+.btn{
+  display:block;width:100%;padding:14px 18px;border-radius:12px;text-align:center;font-weight:700;font-size:16px;
+  cursor:pointer;border:0;outline:0;color:#042226;background:linear-gradient(90deg,#19b5d2,#20d6b4);box-shadow:0 8px 18px rgba(32,214,180,0.14);
+}
+
+.small-text{font-size:13px;color:rgba(230,238,248,0.7);margin-top:12px;text-align:center}
+
+/* Balance panel (second modal) */
+.panel{margin-top:18px;padding:18px;border-radius:12px;background:linear-gradient(180deg, rgba(16,24,36,0.6), rgba(10,14,20,0.5));border:1px solid rgba(32,200,220,0.05)}
+.balance-row{display:flex;align-items:center;justify-content:space-between}
+.balance-label{font-weight:700}
+.balance-amt{font-weight:800;color:#00e8b8}
+
+.task-box{margin-top:14px;padding:12px;border-radius:10px;border:1px solid rgba(60,160,200,0.06);display:flex;align-items:center;justify-content:space-between}
+.task-title{font-weight:700}
+.task-bonus{font-weight:700;color:#4df2a6}
+
+.input{width:100%;padding:12px;border-radius:10px;margin-top:12px;background:transparent;border:1px solid rgba(80,140,180,0.08);color:#cfeef0}
+
+.withdraw{margin-top:12px;padding:14px;border-radius:12px;background:rgba(255,255,255,0.06);color:rgba(255,255,255,0.6);font-weight:700;border:0}
+.withdraw.enabled{background:linear-gradient(90deg,#19b5d2,#20d6b4);color:#002426;box-shadow:0 8px 18px rgba(32,214,180,0.12)}
+
+/* small helpers */
+.muted{color:rgba(230,238,248,0.6);font-size:13px}
+
+@media (max-width:420px){.title{font-size:28px}.amount{font-size:44px}}
+
+  </style>
+</head>
+<body>
+  <div class="matrix"></div>  <div class="card" role="dialog" aria-modal="true">
+    <div class="title">Welcome<br/>Bonus</div>
+    <div class="subtitle">Claim your random starting bonus!</div><div id="amount" class="amount">₹<span id="amtVal">85</span></div>
+
+<button id="claimBtn" class="btn">Claim & Start Mission</button>
+<div class="small-text">Tap claim to add this bonus to your wallet and open the balance panel.</div>
+
+<!-- Balance / Withdraw panel (hidden at first) -->
+<div id="panel" class="panel" style="display:none">
+  <div class="balance-row">
+    <div class="balance-label">Balance:</div>
+    <div class="balance-amt">₹<span id="balance">0</span></div>
+  </div>
+  <div class="muted" style="margin-top:8px">Minimum Withdraw: ₹<span id="minW">200</span></div>
+
+  <div class="task-box">
+    <div>
+      <div class="task-title">Join For Free Payment</div>
+      <div class="muted">Click Join to complete task</div>
+    </div>
+    <div style="text-align:right">
+      <div class="task-bonus">+ ₹25</div>
+      <button id="joinBtn" class="btn" style="padding:8px 12px;margin-top:8px;width:auto;font-size:14px">Join</button>
+    </div>
+  </div>
+
+  <input id="upi" class="input" placeholder="Enter Your UPI Address (example@bank)" />
+
+  <button id="withdrawBtn" class="withdraw">Withdraw</button>
+</div>
+
+  </div>  <script>
+    // Demo behaviour: a single-file UI that mimics the images the user provided.
+    // You can copy this file and open in a browser. Modify styling or values as needed.
+
+    const amtVal = document.getElementById('amtVal');
+    const claimBtn = document.getElementById('claimBtn');
+    const panel = document.getElementById('panel');
+    const balanceEl = document.getElementById('balance');
+    const minW = document.getElementById('minW');
+    const joinBtn = document.getElementById('joinBtn');
+    const upi = document.getElementById('upi');
+    const withdrawBtn = document.getElementById('withdrawBtn');
+
+    // Configuration (change as you like)
+    const CONFIG = { minWithdraw: 200 };
+    minW.textContent = CONFIG.minWithdraw;
+
+    // Optionally generate a random welcome amount (commented out) -- here fixed as 85 to match screenshot
+    // const welcome = Math.floor(Math.random()*150)+20; // random between 20 and 169
+    const welcome = 85; // screenshot value
+    amtVal.textContent = welcome;
+
+    // wallet state
+    let wallet = 0;
+    let joined = false;
+
+    // claim button -> adds welcome to wallet and opens panel
+    claimBtn.addEventListener('click', ()=>{
+      wallet += welcome;
+      balanceEl.textContent = wallet;
+      panel.style.display = 'block';
+      // scroll panel into view on small screens
+      panel.scrollIntoView({behavior:'smooth',block:'center'});
+      updateWithdrawState();
+    });
+
+    // join task adds ₹25 once
+    joinBtn.addEventListener('click', ()=>{
+      if(joined) return alert('You already joined the task (demo).');
+      joined = true;
+      wallet += 25;
+      balanceEl.textContent = wallet;
+      joinBtn.textContent = 'Joined';
+      joinBtn.disabled = true;
+      updateWithdrawState();
+    });
+
+    // enable withdraw only when conditions met
+    function updateWithdrawState(){
+      const upiOk = upi.value.trim().length>3 && upi.value.includes('@');
+      if(wallet >= CONFIG.minWithdraw && upiOk){
+        withdrawBtn.classList.add('enabled');
+        withdrawBtn.disabled = false;
+        withdrawBtn.textContent = 'Withdraw';
+      } else {
+        withdrawBtn.classList.remove('enabled');
+        withdrawBtn.disabled = false; // enabled to show message, but not performing real withdrawal
+        withdrawBtn.textContent = 'Withdraw';
+      }
+    }
+
+    // simple withdraw click handler (demo only)
+    withdrawBtn.addEventListener('click', ()=>{
+      const upiVal = upi.value.trim();
+      if(wallet < CONFIG.minWithdraw){
+        alert('Minimum withdraw is ₹' + CONFIG.minWithdraw + '. Your balance is ₹' + wallet + '.');
+        return;
+      }
+      if(!upiVal || !upiVal.includes('@')){
+        alert('Please enter a valid UPI id (e.g. example@bank).');
+        return;
+      }
+
+      // Demo: show success and reset balance to 0 (in real app you'd call server)
+      alert('Withdrawal request sent for ₹' + wallet + ' to ' + upiVal + ' (demo).');
+      wallet = 0;
+      balanceEl.textContent = wallet;
+      // reset UI
+      upi.value='';
+      joinBtn.disabled = false; joinBtn.textContent='Join'; joined=false;
+      panel.style.display='none';
+    });
+
+    // Update withdraw state when UPI changes
+    upi.addEventListener('input', updateWithdrawState);
+
+  </script></body>
+  </html>
